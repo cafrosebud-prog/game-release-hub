@@ -1,0 +1,390 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+ 
+body {
+  background-color: #0a0a0a;
+}
+ 
+.calendar-main {
+  padding: 16px 40px 40px 40px;
+  max-width: 980px;
+  margin: 0 auto;
+  font-family: Arial, sans-serif;
+  background-color: #0a0a0a;
+  min-height: 100vh;
+  color: #ededed;
+}
+ 
+.calendar-header {
+  border-bottom: 1px solid #1f2937;
+  margin-bottom: 10px;
+  padding-bottom: 12px;
+}
+ 
+.calendar-header h1 {
+  margin-bottom: 8px;
+}
+ 
+.calendar-header p {
+  margin-bottom: 0;
+}
+ 
+.calendar-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+ 
+.calendar-controls {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+ 
+.month-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+ 
+.month-nav-btn {
+  padding: 6px 10px;
+  cursor: pointer;
+  background-color: #1f2937;
+  color: #ffffff;
+  border: 1px solid #374151;
+  border-radius: 6px;
+}
+ 
+.month-nav-today {
+  background: transparent;
+  border: 1px solid #374151;
+  color: #9ca3af;
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+}
+ 
+.calendar-month-title {
+  font-size: 18px;
+}
+ 
+.platform-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+ 
+.legend-list {
+  display: grid;
+  gap: 6px;
+}
+ 
+.platform-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+ 
+.calendar-toolbar {
+  background: #0b1220;
+  border: 1px solid #1f2937;
+  border-radius: 10px;
+  padding: 10px;
+}
+ 
+.sidebar-section {
+  margin-bottom: 10px;
+}
+ 
+.calendar-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 14px;
+}
+ 
+.calendar-board {
+  min-width: 0;
+}
+ 
+.calendar-sidebar {
+  min-width: 0;
+}
+ 
+.calendar-sidebar-title {
+  font-size: 12px;
+  color: #9ca3af;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 8px;
+}
+ 
+.filter-helper-text {
+  font-size: 11px;
+  color: #9ca3af;
+  margin-bottom: 8px;
+}
+ 
+.sidebar-link {
+  color: #93c5fd;
+  text-decoration: none;
+}
+ 
+.sidebar-link:hover {
+  text-decoration: underline;
+}
+ 
+.calendar-sidebar-title + .platform-legend {
+  margin-bottom: 12px;
+}
+ 
+.platform-filter-chip {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: opacity 0.15s ease, transform 0.12s ease;
+}
+ 
+.platform-filter-chip:hover {
+  transform: translateY(-1px);
+}
+ 
+.chip-active {
+  opacity: 1;
+}
+ 
+.chip-inactive {
+  opacity: 0.35;
+}
+ 
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #d1d5db;
+}
+ 
+.legend-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  flex-shrink: 0;
+}
+ 
+.legend-switch,
+.game-platform-switch {
+  background: #7f1d1d;
+  color: #fecaca;
+  border-color: #b91c1c;
+}
+ 
+.legend-playstation,
+.game-platform-playstation {
+  background: #172554;
+  color: #bfdbfe;
+  border-color: #1d4ed8;
+}
+ 
+.legend-xbox,
+.game-platform-xbox {
+  background: #14532d;
+  color: #bbf7d0;
+  border-color: #16a34a;
+}
+ 
+.legend-pc,
+.game-platform-pc {
+  background: #374151;
+  color: #e5e7eb;
+  border-color: #6b7280;
+}
+ 
+.legend-multi,
+.game-platform-multi {
+  background: #4c1d95;
+  color: #ddd6fe;
+  border-color: #7c3aed;
+}
+ 
+.legend-livestream,
+.game-platform-livestream {
+  background: #f8fafc;
+  color: #111827;
+  border-color: #cbd5e1;
+}
+ 
+.legend-esports,
+.game-platform-esports {
+  background: #78350f;
+  color: #fde68a;
+  border-color: #f59e0b;
+}
+ 
+.game-platform-other {
+  background: #1f2937;
+  color: #d1d5db;
+  border: 1px solid #4b5563;
+}
+ 
+.calendar-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 10px;
+  margin-bottom: 2px;
+  background: none;
+}
+ 
+.calendar-weekday-label {
+  text-align: center;
+  font-size: 15px;
+  font-weight: 900;
+  color: #e5e7eb;
+  background: none;
+  border-radius: 0;
+  padding: 0 0 4px 0;
+  letter-spacing: 0.2px;
+  margin-bottom: 0;
+}
+ 
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 10px;
+}
+ 
+
+.calendar-day-cell,
+.calendar-empty-cell {
+  border-radius: 8px;
+  min-height: 60px;
+  background: #111;
+  padding: 6px;
+  border: 1px solid #232323;
+  transition: background 0.15s;
+}
+ 
+.calendar-day-cell:hover {
+  background: #181818;
+}
+ 
+.calendar-day-number {
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 2px;
+}
+ 
+.calendar-day-games {
+  margin-top: 2px;
+}
+ 
+.calendar-game-item {
+  font-size: 13px;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 3px 8px;
+  border-radius: 6px;
+  margin-bottom: 2px;
+  border: 1.5px solid #374151;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  max-width: 100%;
+}
+ 
+@media (max-width: 768px) {
+  .calendar-main {
+    padding: 4px;
+  }
+  .calendar-header h1 {
+    font-size: 18px;
+  }
+  .calendar-header-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .calendar-toolbar {
+    padding: 8px;
+  }
+  .calendar-content {
+    grid-template-columns: 1fr;
+  }
+  .calendar-controls {
+    gap: 8px;
+  }
+  .month-nav {
+    flex-wrap: wrap;
+  }
+  .month-nav-btn,
+  .month-nav-today,
+  .calendar-header-row button {
+    padding: 5px 8px !important;
+    font-size: 12px;
+  }
+  .calendar-month-title {
+    font-size: 16px;
+  }
+  .legend-item {
+    font-size: 10px;
+  }
+  .filter-helper-text {
+    font-size: 10px;
+  }
+  .legend-dot {
+    width: 10px;
+    height: 10px;
+  }
+  .platform-filter-chip {
+    font-size: 10px;
+    padding: 3px 6px;
+  }
+  .calendar-weekdays,
+  .calendar-grid {
+    gap: 6px;
+  }
+  .calendar-weekday-label {
+    font-size: 13px;
+    padding: 0 0 2px 0;
+  }
+  .calendar-day-cell,
+  .calendar-empty-cell {
+    min-height: 38px;
+    padding: 2px;
+    border-radius: 6px;
+  }
+  .calendar-day-number {
+    font-size: 11px;
+  }
+  .calendar-day-games {
+    margin-top: 3px;
+  }
+ .calendar-game-item {
+  font-size: 13px !important;
+    padding: 1px 4px;
+    margin-bottom: 1px;
+    border-radius: 4px;
+    gap: 4px;
+  }
+}
+ @keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
