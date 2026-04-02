@@ -155,11 +155,15 @@ const [showEsports, setShowEsports] = useState(true);
     return () => unsub();
   }, []);
 
-  useEffect(() => {
-    if (userPrefs && window.location.search.includes("view=mine")) {
+ useEffect(() => {
+  if (userPrefs) {
+    if (window.location.search.includes("view=mine")) {
+      setCalendarView("mine");
+    } else if (userPrefs.gamingPlatforms.length > 0 || userPrefs.favoriteGames.length > 0) {
       setCalendarView("mine");
     }
-  }, [userPrefs]);
+  }
+}, [userPrefs]);
 
   const syncGames = useCallback(async (force = false) => {
     if (!force && lastTimestamp && Date.now() - lastTimestamp < SYNC_INTERVAL_MS) {

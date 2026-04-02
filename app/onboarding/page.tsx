@@ -43,6 +43,18 @@ export default function OnboardingPage() {
 const [gameSearchResults, setGameSearchResults] = useState<Array<{id: number; name: string}>>([]);
 const [gameSearchLoading, setGameSearchLoading] = useState(false);
 const [newReleases, setNewReleases] = useState<Array<{id: number; name: string}>>([]);
+useEffect(() => {
+  const fetchNewReleases = async () => {
+    try {
+      const res = await fetch("/api/game-search?q=2026&new=true");
+      const data = await res.json();
+      setNewReleases(data.results?.slice(0, 12) ?? []);
+    } catch {
+      setNewReleases([]);
+    }
+  };
+  fetchNewReleases();
+}, []);
 const searchGames = async (query: string) => {
   if (!query.trim()) { setGameSearchResults([]); return; }
   setGameSearchLoading(true);
@@ -166,7 +178,28 @@ const searchGames = async (query: string) => {
             }
           }}
           style={chipStyle(selectedGames.includes(game.name))}
+        >{gameSearchResults.length === 0 && !gameSearchLoading && newReleases.length > 0 && (
+  <div style={{ marginBottom: 16 }}>
+    <p style={{ color: "#9ca3af", fontSize: 12, marginBottom: 8 }}>
+      🔥 Upcoming releases — click to add:
+    </p>
+    <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+      {newReleases.map(game => (
+        <button
+          key={game.id}
+          onClick={() => {
+            if (!selectedGames.includes(game.name)) {
+              setSelectedGames(prev => [...prev, game.name]);
+            }
+          }}
+          style={chipStyle(selectedGames.includes(game.name))}
         >
+          {selectedGames.includes(game.name) ? "✓ " : ""}{game.name}
+        </button>
+      ))}
+    </div>
+  </div>
+)}
           {selectedGames.includes(game.name) ? "✓ " : ""}{game.name}
         </button>
       ))}
