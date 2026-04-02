@@ -42,6 +42,7 @@ export default function OnboardingPage() {
   const [gameSearch, setGameSearch] = useState("");
 const [gameSearchResults, setGameSearchResults] = useState<Array<{id: number; name: string}>>([]);
 const [gameSearchLoading, setGameSearchLoading] = useState(false);
+const [newReleases, setNewReleases] = useState<Array<{id: number; name: string}>>([]);
 const searchGames = async (query: string) => {
   if (!query.trim()) { setGameSearchResults([]); return; }
   setGameSearchLoading(true);

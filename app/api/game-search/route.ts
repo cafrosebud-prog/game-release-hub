@@ -6,10 +6,10 @@ export async function GET(request: Request) {
   if (!q) return NextResponse.json({ results: [] });
 
   const apiKey = process.env.RAWG_API_KEY;
-  const res = await fetch(
-    `https://api.rawg.io/api/games?key=${apiKey}&search=${encodeURIComponent(q)}&page_size=8`,
-    { cache: "no-store" }
-  );
-  const data = await res.json();
-  return NextResponse.json({ results: data.results ?? [] });
+const res = await fetch(
+  `https://api.rawg.io/api/games?key=${apiKey}&search=${encodeURIComponent(q)}&page_size=20&dates=2026-01-01,2030-12-31`,
+  { cache: "no-store" }
+);
+const data = await res.json();
+return NextResponse.json({ results: data.results ?? [] });
 }
