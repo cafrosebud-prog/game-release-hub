@@ -1,23 +1,19 @@
 "use client";
-import { useEffect } from "react";
-import { onAuthStateChanged } from "firebase/auth";
-import { useState } from "react";
+
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { auth, db } from "../firebase";
 import { doc, setDoc } from "firebase/firestore";
+import { onAuthStateChanged } from "firebase/auth";
 
-const GAMES = [
-  "Call of Duty", "Fortnite", "Minecraft", "Elden Ring", "GTA VI",
-  "Cyberpunk 2077", "The Legend of Zelda", "Halo", "FIFA", "NBA 2K",
-  "Genshin Impact", "Honkai: Star Rail", "Zenless Zone Zero", "Valorant",
-  "League of Legends", "Apex Legends", "Overwatch 2", "Diablo IV",
-  "Starfield", "Baldur's Gate 3",
-];
-
-const TEAMS = [
-  "Team Liquid", "Cloud9", "FaZe Clan", "NaVi", "G2 Esports",
-  "100 Thieves", "TSM", "Evil Geniuses", "Fnatic", "T1",
-  "Sentinels", "NRG", "OpTic Gaming", "LOUD", "Team Vitality",
+const ESPORTS_GAMES = [
+  { key: "league-of-legends", label: "League of Legends" },
+  { key: "valorant", label: "Valorant" },
+  { key: "counter-strike-2", label: "Counter-Strike 2" },
+  { key: "dota-2", label: "Dota 2" },
+  { key: "rocket-league", label: "Rocket League" },
+  { key: "overwatch-2", label: "Overwatch 2" },
+  { key: "apex-legends", label: "Apex Legends" },
 ];
 
 const STREAMING_PLATFORMS = [
@@ -38,46 +34,63 @@ type Step = 1 | 2 | 3 | 4 | 5;
 export default function OnboardingPage() {
   const router = useRouter();
   const [step, setStep] = useState<Step>(1);
+
+  // Step 1 - Games
   const [selectedGames, setSelectedGames] = useState<string[]>([]);
   const [gameSearch, setGameSearch] = useState("");
-const [gameSearchResults, setGameSearchResults] = useState<Array<{id: number; name: string}>>([]);
-const [gameSearchLoading, setGameSearchLoading] = useState(false);
-const [newReleases, setNewReleases] = useState<Array<{id: number; name: string}>>([]);
-useEffect(() => {
-  const fetchNewReleases = async () => {
-    try {
-      const res = await fetch("/api/game-search?q=2026&new=true");
-      const data = await res.json();
-      setNewReleases(data.results?.slice(0, 12) ?? []);
-    } catch {
-      setNewReleases([]);
-    }
-  };
-  fetchNewReleases();
-}, []);
-const searchGames = async (query: string) => {
-  if (!query.trim()) { setGameSearchResults([]); return; }
-  setGameSearchLoading(true);
-  try {
-    const res = await fetch(`/api/game-search?q=${encodeURIComponent(query)}`);
-    const data = await res.json();
-    setGameSearchResults(data.results?.slice(0, 8) ?? []);
-  } catch {
-    setGameSearchResults([]);
-  }
-  setGameSearchLoading(false);
-};
-  const [selectedTeams, setSelectedTeams] = useState<string[]>([]);
+  const [gameSearchResults, setGameSearchResults] = useState<Array<{ id: number; name: string }>>([]);
+  const [gameSearchLoading, setGameSearchLoading] = useState(false);
+  const [newReleases, setNewReleases] = useState<Array<{ id: number; name: string }>>([]);
+
+  // Step 2 - Esports games
+  const [selectedEsportsGames, setSelectedEsportsGames] = useState<string[]>([]);
+
+  // Step 3 - Streaming
   const [streamingPlatform, setStreamingPlatform] = useState<string>("");
+
+  // Step 4 - Gaming platforms
   const [gamingPlatforms, setGamingPlatforms] = useState<string[]>([]);
+
+  // Step 5 - Timezone
   const [timezone, setTimezone] = useState<string>(Intl.DateTimeFormat().resolvedOptions().timeZone);
+
   const [saving, setSaving] = useState(false);
+
   useEffect(() => {
-  const unsub = onAuthStateChanged(auth, (user) => {
-    if (!user) router.push("/login");
-  });
-  return () => unsub();
-}, []);
+    const unsub = onAuthStateChanged(auth, (user) => {
+      if (!user) router.push("/login");
+    });
+    return () => unsub();
+  }, []);
+
+  useEffect(() => {
+    const fetchNewReleases = async () => {
+      try {
+        const res = await fetch("/api/game-search?q=2026");
+        const data = await res.json();
+        setNewReleases(data.results?.slice(0, 12) ?? []);
+      } catch {
+        setNewReleases([]);
+      }
+    };
+    fetchNewReleases();
+  }, []);
+
+  const searchGames = async (query: string) => {
+    if (!query.trim()) {
+      setGameSearchResults([]);
+      return;
+    }
+    setGameSearchLoading(true);
+    try {
+      const res = await fetch(`/api/game-search?q=${encodeURIComponent(query)}`);
+      const data = await res.json();
+      setGameSearchResults(data.results?.slice(0, 8) ?? []);
+    } catch {
+      setGameSearchResults([]);
+    }
+    setGameSearchLoading(false);
+  };
 
   const toggle = (item: string, list: string[], setList: (v: string[]) => void) => {
     setList(list.includes(item) ? list.filter(i => i !== item) : [...list, item]);
@@ -87,14 +100,14 @@ const searchGames = async (query: string) => {
     const user = auth.currentUser;
     if (!user) return;
     setSaving(true);
-   await setDoc(doc(db, "users", user.uid), {
-  onboardingComplete: true,
-  favoriteGames: selectedGames,
-  favoriteTeams: selectedTeams,
-  streamingPlatform,
-  gamingPlatforms,
-  timezone,
-});
+    await setDoc(doc(db, "users", user.uid), {
+      onboardingComplete: true,
+      favoriteGames: selectedGames,
+      favoriteEsportsGames: selectedEsportsGames,
+      streamingPlatform,
+      gamingPlatforms,
+      timezone,
+    });
     router.push("/?view=mine");
   };
 
@@ -109,6 +122,8 @@ const searchGames = async (query: string) => {
     fontWeight: selected ? "700" : "400",
     transition: "all 0.15s",
   } as React.CSSProperties);
+
+  const displayedGames = gameSearch.trim() ? gameSearchResults : newReleases;
 
   return (
     <div style={{
@@ -141,108 +156,102 @@ const searchGames = async (query: string) => {
           ))}
         </div>
 
-       {step === 1 && (
-  <>
-    <h2 style={{ color: "#fff", marginBottom: 8 }}>Welcome to The Players Hub! 🎮</h2>
-    <p style={{ color: "#9ca3af", marginBottom: 16, fontSize: 14 }}>
-      Search for your favorite games to personalize your calendar.
-    </p>
-    <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
-      <input
-        type="text"
-        placeholder="Search games..."
-        value={gameSearch}
-        onChange={e => {
-          setGameSearch(e.target.value);
-          searchGames(e.target.value);
-        }}
-        style={{
-          flex: 1,
-          padding: "10px 12px",
-          borderRadius: "6px",
-          border: "1px solid #374151",
-          backgroundColor: "#1f2937",
-          color: "#fff",
-          fontSize: "14px",
-        }}
-      />
-    </div>
-   {gameSearchLoading && <p style={{ color: "#9ca3af", fontSize: 13 }}>Searching...</p>}
-    <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 16 }}>
-      {gameSearchResults.map(game => (
-        <button
-          key={game.id}
-          onClick={() => {
-            if (!selectedGames.includes(game.name)) {
-              setSelectedGames(prev => [...prev, game.name]);
-            }
-          }}
-          style={chipStyle(selectedGames.includes(game.name))}
-        >{gameSearchResults.length === 0 && !gameSearchLoading && newReleases.length > 0 && (
-  <div style={{ marginBottom: 16 }}>
-    <p style={{ color: "#9ca3af", fontSize: 12, marginBottom: 8 }}>
-      🔥 Upcoming releases — click to add:
-    </p>
-    <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-      {newReleases.map(game => (
-        <button
-          key={game.id}
-          onClick={() => {
-            if (!selectedGames.includes(game.name)) {
-              setSelectedGames(prev => [...prev, game.name]);
-            }
-          }}
-          style={chipStyle(selectedGames.includes(game.name))}
-        >
-          {selectedGames.includes(game.name) ? "✓ " : ""}{game.name}
-        </button>
-      ))}
-    </div>
-  </div>
-)}
-          {selectedGames.includes(game.name) ? "✓ " : ""}{game.name}
-        </button>
-      ))}
-    </div>
-    {selectedGames.length > 0 && (
-      <div>
-        <p style={{ color: "#9ca3af", fontSize: 12, marginBottom: 8 }}>Selected games:</p>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 16 }}>
-          {selectedGames.map(game => (
-            <button
-              key={game}
-              onClick={() => setSelectedGames(prev => prev.filter(g => g !== game))}
-              style={chipStyle(true)}
-            >
-              {game} ✕
-            </button>
-          ))}
-        </div>
-      </div>
-    )}
-  </>
-)}
+        {/* Step 1 - Favorite Games */}
+        {step === 1 && (
+          <>
+            <h2 style={{ color: "#fff", marginBottom: 8 }}>Welcome to The Players Hub! 🎮</h2>
+            <p style={{ color: "#9ca3af", marginBottom: 16, fontSize: 14 }}>
+              Select upcoming games you're excited about, or search for any game.
+            </p>
 
+            <input
+              type="text"
+              placeholder="Search for a game..."
+              value={gameSearch}
+              onChange={e => {
+                setGameSearch(e.target.value);
+                searchGames(e.target.value);
+              }}
+              style={{
+                width: "100%",
+                padding: "10px 12px",
+                borderRadius: "6px",
+                border: "1px solid #374151",
+                backgroundColor: "#1f2937",
+                color: "#fff",
+                fontSize: "14px",
+                marginBottom: 16,
+                boxSizing: "border-box",
+              }}
+            />
+
+            {gameSearchLoading && (
+              <p style={{ color: "#9ca3af", fontSize: 13, marginBottom: 8 }}>Searching...</p>
+            )}
+
+            {!gameSearch.trim() && newReleases.length > 0 && (
+              <p style={{ color: "#9ca3af", fontSize: 12, marginBottom: 8 }}>
+                🔥 Upcoming 2026 releases:
+              </p>
+            )}
+
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 16 }}>
+              {displayedGames.map(game => (
+                <button
+                  key={game.id}
+                  onClick={() => {
+                    if (!selectedGames.includes(game.name)) {
+                      setSelectedGames(prev => [...prev, game.name]);
+                    }
+                  }}
+                  style={chipStyle(selectedGames.includes(game.name))}
+                >
+                  {selectedGames.includes(game.name) ? "✓ " : ""}{game.name}
+                </button>
+              ))}
+            </div>
+
+            {selectedGames.length > 0 && (
+              <div>
+                <p style={{ color: "#9ca3af", fontSize: 12, marginBottom: 8 }}>Selected:</p>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 16 }}>
+                  {selectedGames.map(game => (
+                    <button
+                      key={game}
+                      onClick={() => setSelectedGames(prev => prev.filter(g => g !== game))}
+                      style={chipStyle(true)}
+                    >
+                      {game} ✕
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </>
+        )}
+
+        {/* Step 2 - Esports Games */}
         {step === 2 && (
           <>
-            <h2 style={{ color: "#fff", marginBottom: 8 }}>Favorite Esports Teams 🏆</h2>
+            <h2 style={{ color: "#fff", marginBottom: 8 }}>Follow Esports Games 🏆</h2>
             <p style={{ color: "#9ca3af", marginBottom: 24, fontSize: 14 }}>
-              Select teams you want to follow.
+              Select esports games you want to follow — we'll show you upcoming matches.
             </p>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 32 }}>
-              {TEAMS.map(team => (
+              {ESPORTS_GAMES.map(game => (
                 <button
-                  key={team}
-                  onClick={() => toggle(team, selectedTeams, setSelectedTeams)}
-                  style={chipStyle(selectedTeams.includes(team))}
+                  key={game.key}
+                  onClick={() => toggle(game.label, selectedEsportsGames, setSelectedEsportsGames)}
+                  style={chipStyle(selectedEsportsGames.includes(game.label))}
                 >
-                  {team}
+                  {selectedEsportsGames.includes(game.label) ? "✓ " : ""}{game.label}
                 </button>
               ))}
             </div>
           </>
         )}
 
+        {/* Step 3 - Streaming Platform */}
         {step === 3 && (
           <>
             <h2 style={{ color: "#fff", marginBottom: 8 }}>Preferred Streaming Platform 📺</h2>
@@ -263,6 +272,7 @@ const searchGames = async (query: string) => {
           </>
         )}
 
+        {/* Step 4 - Gaming Platforms */}
         {step === 4 && (
           <>
             <h2 style={{ color: "#fff", marginBottom: 8 }}>Gaming Platforms 🕹️</h2>
@@ -282,33 +292,36 @@ const searchGames = async (query: string) => {
             </div>
           </>
         )}
-{step === 5 && (
-  <>
-    <h2 style={{ color: "#fff", marginBottom: 8 }}>Your Timezone 🌍</h2>
-    <p style={{ color: "#9ca3af", marginBottom: 24, fontSize: 14 }}>
-      Select your timezone so release dates and stream times are accurate for you.
-    </p>
-    <select
-      value={timezone}
-      onChange={e => setTimezone(e.target.value)}
-      style={{
-        width: "100%",
-        padding: "10px 12px",
-        borderRadius: "6px",
-        border: "1px solid #374151",
-        backgroundColor: "#1f2937",
-        color: "#ffffff",
-        fontSize: "14px",
-        marginBottom: 32,
-      }}
-    >
-      {Intl.supportedValuesOf("timeZone").map(tz => (
-        <option key={tz} value={tz}>{tz}</option>
-      ))}
-    </select>
-  </>
-)}
-        {/* Navigation buttons */}
+
+        {/* Step 5 - Timezone */}
+        {step === 5 && (
+          <>
+            <h2 style={{ color: "#fff", marginBottom: 8 }}>Your Timezone 🌍</h2>
+            <p style={{ color: "#9ca3af", marginBottom: 24, fontSize: 14 }}>
+              Select your timezone so release dates and stream times are accurate for you.
+            </p>
+            <select
+              value={timezone}
+              onChange={e => setTimezone(e.target.value)}
+              style={{
+                width: "100%",
+                padding: "10px 12px",
+                borderRadius: "6px",
+                border: "1px solid #374151",
+                backgroundColor: "#1f2937",
+                color: "#ffffff",
+                fontSize: "14px",
+                marginBottom: 32,
+              }}
+            >
+              {Intl.supportedValuesOf("timeZone").map(tz => (
+                <option key={tz} value={tz}>{tz}</option>
+              ))}
+            </select>
+          </>
+        )}
+
+        {/* Navigation */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           {step > 1 ? (
             <button

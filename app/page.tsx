@@ -62,21 +62,6 @@ const mapRawgPlatformToConsole = (platformName: string): ConsoleKey | null => {
 };
 
 const getGamePlatformClass = (game: Game): PlatformClass => {
-  const getGamePlatformClass = (game: Game): PlatformClass => {
-  const names = game.platforms ?? [];
-  const matched = new Set<ConsoleKey>();
-  for (const name of names) {
-    const mapped = mapRawgPlatformToConsole(name);
-    if (mapped) matched.add(mapped);
-  }
-  console.log(game.name, names, matched.size, Array.from(matched));
-  if (matched.size > 1) return "multi";
-  if (matched.has("switch")) return "switch";
-  if (matched.has("playstation")) return "playstation";
-  if (matched.has("xbox")) return "xbox";
-  if (matched.has("pc")) return "pc";
-  return "other";
-};
   const names = game.platforms ?? [];
   const matched = new Set<ConsoleKey>();
   for (const name of names) {
@@ -110,18 +95,18 @@ export default function Home() {
     favoriteGames: string[];
     gamingPlatforms: string[];
     streamingPlatform: string;
+    favoriteEsportsGames: string[];
   } | null>(null);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [calendarView, setCalendarView] = useState<"hub" | "mine">("hub");
   const [menuOpen, setMenuOpen] = useState(false);
   const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>([]);
-const [showLivestreams, setShowLivestreams] = useState(true);
-const [showEsports, setShowEsports] = useState(true);
+  const [showLivestreams, setShowLivestreams] = useState(true);
+  const [showEsports, setShowEsports] = useState(true);
   const menuRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
 
-  // Close menu on outside click
   useEffect(() => {
     const handler = (e: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
@@ -146,6 +131,7 @@ const [showEsports, setShowEsports] = useState(true);
               favoriteGames: data.favoriteGames || [],
               gamingPlatforms: data.gamingPlatforms || [],
               streamingPlatform: data.streamingPlatform || "",
+              favoriteEsportsGames: data.favoriteEsportsGames || [],
             });
             setSelectedPlatforms(data.gamingPlatforms || []);
           }
@@ -155,15 +141,15 @@ const [showEsports, setShowEsports] = useState(true);
     return () => unsub();
   }, []);
 
- useEffect(() => {
-  if (userPrefs) {
-    if (window.location.search.includes("view=mine")) {
-      setCalendarView("mine");
-    } else if (userPrefs.gamingPlatforms.length > 0 || userPrefs.favoriteGames.length > 0) {
-      setCalendarView("mine");
+  useEffect(() => {
+    if (userPrefs) {
+      if (window.location.search.includes("view=mine")) {
+        setCalendarView("mine");
+      } else if (userPrefs.gamingPlatforms.length > 0 || userPrefs.favoriteGames.length > 0) {
+        setCalendarView("mine");
+      }
     }
-  }
-}, [userPrefs]);
+  }, [userPrefs]);
 
   const syncGames = useCallback(async (force = false) => {
     if (!force && lastTimestamp && Date.now() - lastTimestamp < SYNC_INTERVAL_MS) {
@@ -217,17 +203,17 @@ const [showEsports, setShowEsports] = useState(true);
         const id = String(event.id);
         if (seenEvents.has(id)) continue;
         seenEvents.add(id);
-       eventBatch.set(doc(db, "events", id), {
-  name: event.name,
-  date: event.date,
-  type: event.type,
-  source: event.source || "unknown",
-  url: event.url || "",
-  game: event.game || "",
-  beginAt: event.beginAt || "",
-  tournament: event.tournament || "",
-  opponents: event.opponents || [],
-});
+        eventBatch.set(doc(db, "events", id), {
+          name: event.name,
+          date: event.date,
+          type: event.type,
+          source: event.source || "unknown",
+          url: event.url || "",
+          game: event.game || "",
+          beginAt: event.beginAt || "",
+          tournament: event.tournament || "",
+          opponents: event.opponents || [],
+        });
       }
       await eventBatch.commit();
       await setDoc(doc(db, "metadata", "last_fetch"), { timestamp: Date.now() });
@@ -309,7 +295,7 @@ const [showEsports, setShowEsports] = useState(true);
 
   const myCalendarGames = userPrefs ? gamesThisMonth.filter(game => {
     const platformClass = getGamePlatformClass(game);
-   const matchesPlatform = selectedPlatforms.length === 0 || selectedPlatforms.includes(platformClass);
+    const matchesPlatform = selectedPlatforms.length === 0 || selectedPlatforms.includes(platformClass);
     const matchesFavorite = userPrefs.favoriteGames.length > 0 &&
       userPrefs.favoriteGames.some(f => game.name.toLowerCase().includes(f.toLowerCase()));
     return matchesPlatform || matchesFavorite;
@@ -321,18 +307,24 @@ const [showEsports, setShowEsports] = useState(true);
     ? baseGames.filter(game => game.name.toLowerCase().includes(activeSearch.trim().toLowerCase()))
     : baseGames;
 
- const visibleEvents = eventsThisMonth.filter(event => {
-  if (calendarView === "hub") return true;
-  if (event.type === "livestream" && !showLivestreams) return false;
-  if (event.type === "esports" && !showEsports) return false;
-  if (!userPrefs) return true;
-  if (event.type === "livestream") {
-    return userPrefs.streamingPlatform === "both" ||
-      (userPrefs.streamingPlatform === "twitch" && event.source?.toLowerCase().includes("twitch")) ||
-      (userPrefs.streamingPlatform === "youtube" && event.source?.toLowerCase().includes("youtube"));
-  }
-  return true;
-});
+  const visibleEvents = eventsThisMonth.filter(event => {
+    if (calendarView === "hub") return true;
+    if (event.type === "livestream" && !showLivestreams) return false;
+    if (event.type === "esports" && !showEsports) return false;
+    if (event.type === "esports" && (userPrefs?.favoriteEsportsGames?.length ?? 0) > 0) {
+      return (userPrefs?.favoriteEsportsGames ?? []).some(g =>
+        event.game?.toLowerCase().includes(g.toLowerCase()) ||
+        event.name?.toLowerCase().includes(g.toLowerCase())
+      );
+    }
+    if (!userPrefs) return true;
+    if (event.type === "livestream") {
+      return userPrefs.streamingPlatform === "both" ||
+        (userPrefs.streamingPlatform === "twitch" && event.source?.toLowerCase().includes("twitch")) ||
+        (userPrefs.streamingPlatform === "youtube" && event.source?.toLowerCase().includes("youtube"));
+    }
+    return true;
+  });
 
   const days = getDaysInMonth(year, month);
   const firstDayOffset = new Date(year, month, 1).getDay();
@@ -358,9 +350,7 @@ const [showEsports, setShowEsports] = useState(true);
 
   return (
     <main className="calendar-main">
-      {/* Hamburger sliding menu */}
       <div ref={menuRef}>
-        {/* Overlay */}
         {menuOpen && (
           <div
             onClick={() => setMenuOpen(false)}
@@ -372,8 +362,6 @@ const [showEsports, setShowEsports] = useState(true);
             }}
           />
         )}
-
-        {/* Slide-in panel */}
         <div style={{
           position: "fixed",
           top: 0,
@@ -388,6 +376,7 @@ const [showEsports, setShowEsports] = useState(true);
           display: "flex",
           flexDirection: "column",
           gap: 8,
+          overflowY: "auto",
         }}>
           <p style={{ color: "#9ca3af", fontSize: 11, textTransform: "uppercase", letterSpacing: "0.5px", marginBottom: 8 }}>
             Calendar View
@@ -424,7 +413,8 @@ const [showEsports, setShowEsports] = useState(true);
           >
             ⭐ My Calendar
           </button>
-{calendarView === "mine" && userPrefs && userPrefs.gamingPlatforms.length > 0 && (
+
+          {calendarView === "mine" && (
             <div style={{ marginTop: 16 }}>
               <p style={{ color: "#9ca3af", fontSize: 11, textTransform: "uppercase", letterSpacing: "0.5px", marginBottom: 8 }}>
                 Filter Platforms
@@ -462,7 +452,7 @@ const [showEsports, setShowEsports] = useState(true);
               </label>
             </div>
           )}
-          <div style={{ flex: 1 }} />
+
           <div style={{ flex: 1 }} />
 
           <button
@@ -487,7 +477,6 @@ const [showEsports, setShowEsports] = useState(true);
       <header className="calendar-header">
         <div className="calendar-header-row">
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            {/* Hamburger button */}
             <button
               onClick={() => setMenuOpen(v => !v)}
               style={{
@@ -534,7 +523,6 @@ const [showEsports, setShowEsports] = useState(true);
         </div>
       </header>
 
-      {/* Current view indicator */}
       <div style={{ textAlign: "center", marginBottom: 8 }}>
         <span style={{
           fontSize: 12,
@@ -550,21 +538,11 @@ const [showEsports, setShowEsports] = useState(true);
 
       <div className="month-nav">
         <div className="calendar-controls">
-          <button
-            onClick={() => setVisibleMonth(new Date(year, month - 1, 1))}
-            className="month-nav-btn"
-          >
-            ◀
-          </button>
+          <button onClick={() => setVisibleMonth(new Date(year, month - 1, 1))} className="month-nav-btn">◀</button>
           <strong className="calendar-month-title" style={{ color: "#93c5fd" }}>
             {new Date(year, month, 1).toLocaleString(undefined, { month: "long", year: "numeric" })}
           </strong>
-          <button
-            onClick={() => setVisibleMonth(new Date(year, month + 1, 1))}
-            className="month-nav-btn"
-          >
-            ▶
-          </button>
+          <button onClick={() => setVisibleMonth(new Date(year, month + 1, 1))} className="month-nav-btn">▶</button>
         </div>
         <button
           onClick={() => {
@@ -623,37 +601,36 @@ const [showEsports, setShowEsports] = useState(true);
                 <div key={formatLocalDate(day)} className="calendar-day-cell">
                   <strong className="calendar-day-number">{day.getDate()}</strong>
                   <div className="calendar-day-games">
-                    {(filteredBySearch.filter(g => g.date === formatLocalDate(day)) || [])
+                    {filteredBySearch
+                      .filter(g => g.date === formatLocalDate(day))
                       .map((game) => (
                         <div
                           key={game.id}
                           className={`calendar-game-item game-platform-${getGamePlatformClass(game)}`}
-                          style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 4 }}
+                          style={{ display: "flex", alignItems: "center", gap: 4 }}
                         >
                           <span
                             onClick={e => { e.stopPropagation(); setSelectedGame({ id: game.id, name: game.name, date: game.date }); }}
-                            style={{ cursor: "pointer", flex: 1 }}
+                            style={{ cursor: "pointer", flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
                           >
                             🎮 {game.name}
                           </span>
-                         
                         </div>
                       ))}
-                    {(visibleEvents.filter(e => e.date === formatLocalDate(day)))
+                    {visibleEvents
+                      .filter(e => e.date === formatLocalDate(day))
                       .map((event) => (
                         <div
                           key={event.id}
                           className={`calendar-game-item game-platform-${event.type}`}
-                          title={event.source ? `${event.source}${event.url ? ` - ${event.url}` : ""}` : undefined}
-                          style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 4 }}
+                          style={{ display: "flex", alignItems: "center", gap: 4 }}
                         >
-                         <span
-  onClick={e => { e.stopPropagation(); setSelectedEvent(event); }}
-  style={{ cursor: "pointer", flex: 1 }}
->
-  {event.type === "livestream" ? "📺" : "🏆"} {event.name}
-</span>
-                          
+                          <span
+                            onClick={e => { e.stopPropagation(); setSelectedEvent(event); }}
+                            style={{ cursor: "pointer", flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+                          >
+                            {event.type === "livestream" ? "📺" : "🏆"} {event.name}
+                          </span>
                         </div>
                       ))}
                   </div>
@@ -684,13 +661,13 @@ const [showEsports, setShowEsports] = useState(true);
         />
       )}
       {selectedEvent && (
-  <EsportsDetailModal
-    event={selectedEvent}
-    onClose={() => setSelectedEvent(null)}
-    onStar={() => { setStarModalItem({ id: selectedEvent.id, name: selectedEvent.name, date: selectedEvent.date }); setSelectedEvent(null); }}
-    isStarred={!!starModalItem && starModalItem.id === selectedEvent.id}
-  />
-)}
+        <EsportsDetailModal
+          event={selectedEvent}
+          onClose={() => setSelectedEvent(null)}
+          onStar={() => { setStarModalItem({ id: selectedEvent.id, name: selectedEvent.name, date: selectedEvent.date }); setSelectedEvent(null); }}
+          isStarred={!!starModalItem && starModalItem.id === selectedEvent.id}
+        />
+      )}
     </main>
   );
 }
